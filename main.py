@@ -39,8 +39,14 @@ def main():
         back = f.read()
     if back != data:
         sys.exit("entry.png: copy mismatch")
-    print("wrote /output/entry.png (%d bytes, sha256 %s)"
-          % (len(data), hashlib.sha256(data).hexdigest()))
+    # verify the copy on disk, not just the bytes in memory
+    if back[:8] != PNG_MAGIC or back[12:16] != b"IHDR":
+        sys.exit("entry.png: copy failed verification")
+    out_w, out_h = struct.unpack(">II", back[16:24])
+    if (out_w, out_h) != (EXPECT_W, EXPECT_H):
+        sys.exit("entry.png: copy is %dx%d, expected 1024x1024" % (out_w, out_h))
+    print("wrote /output/entry.png (%d bytes, %dx%d, sha256 %s)"
+          % (len(data), out_w, out_h, hashlib.sha256(data).hexdigest()))
 
 
 if __name__ == "__main__":
